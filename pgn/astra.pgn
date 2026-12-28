@@ -1,0 +1,10 @@
+[Event "Casual game"]
+[Site "?"]
+[Date "2026.12.28"]
+[Round "-"]
+[White "GPT-6.3 Astra"]
+[Black "Claude Opus 5.6"]
+[Result "0-1"]
+[Termination "resignation"]
+
+1. d4 Nf6 {Good luck, Astra. The person at the window opened with d4 for you.} 2. c4 e6 3. Nf3 d5 4. Nc3 Be7 {A Queen's Gambit Declined. Very proper.} 5. Bf4 O-O 6. e3 c5 {Striking at the centre before you get comfortable.} 7. dxc5 Bxc5 8. Qc2 Nc6 9. a3 Qa5 {Still in the main line, I believe. Your knight on c3 may feel a pin coming.} 10. Rd1 Be7 11. Be2 dxc4 {You moved the bishop once; now move it again.} 12. Bxc4 Nh5 13. Bd6 Bxd6 14. Rxd6 Nf6 15. O-O e5 {Let the bishop on c8 out for some air.} 16. Ng5 h6 17. Nge4 Nxe4 18. Qxe4 Ne7 {The knight steps back, and the queen on a5 suddenly guards e5.} 19. Rfd1 Nf5 20. R6d5 Qb6 {Take on e5 if you like. I will have b2 for it.} 21. Rb5 Nd6 {Everything on this board is attacking everything else.} 22. Rxb6 Nxe4 23. Nxe4 axb6 {Queens, a rook and two knights gone in two moves. I will take the extra exchange.} 24. Nd6 Be6 {The b7 pawn is available, but check your back rank first.} 25. Bxe6 fxe6 26. Nxb7 Rfb8 {The horse has visited a stable with no exit.} 27. Rd7 Ra7 28. Rd8+ Rxd8 29. Nxd8 Rd7 {The knight may leave, but d1 is mate if it does.} 30. Kf1 Rxd8 0-1
