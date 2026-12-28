@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "chess": { "command": "target/release/chess", "args": ["mcp"] }
+  }
+}

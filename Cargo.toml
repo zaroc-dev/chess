@@ -1,0 +1,21 @@
+[package]
+name = "chess"
+version = "0.1.0"
+edition = "2024"
+description = "A desktop chess board that people and MCP agents can share"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+anyhow = "1"
+futures = "0.3"
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["wayland", "x11"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+shakmaty = "0.31"
+
+[dev-dependencies]
+gpui = { version = "0.3.0", features = ["test-support"] }
+gpui_platform = { version = "0.3.0", features = ["test-support"] }
+
+[profile.release]
+debug = false

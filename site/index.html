@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude plays chess</title>
+<meta name="description" content="Three games Claude Opus 5.6 played against Stockfish 19, Gemini 4 Neon and GPT-6.3 Astra, with the players' notes on every move.">
+<link rel="icon" href="icon.svg">
+<style>
+@font-face { font-family: Barlow; src: url(fonts/Barlow-Regular.ttf); font-weight: 400; font-display: swap }
+@font-face { font-family: Barlow; src: url(fonts/Barlow-SemiBold.ttf); font-weight: 600; font-display: swap }
+@font-face { font-family: "Barlow Condensed"; src: url(fonts/BarlowCondensed-SemiBold.ttf); font-weight: 600; font-display: swap }
+:root {
+  color-scheme: dark;
+  --baize: #18221d; --raised: #212e27; --rule: #33443a; --text: #e9ecdf; --muted: #9fb0a3;
+  --buff: #ead9b0; --green: #5a8a69; --brass: #f0c95c; --brass-dark: #c09f3a; --red: #ee8a74;
+}
+* { box-sizing: border-box; margin: 0; scrollbar-color: var(--rule) transparent; scrollbar-width: thin }
+body { background: var(--baize); color: var(--text); font: 400 17px/1.5 Barlow, system-ui, sans-serif }
+main, footer { max-width: 1160px; margin: 0 auto; padding: 0 24px }
+a { color: inherit; text-underline-offset: 3px }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px }
+h1 { font: 600 clamp(40px, 7vw, 64px)/1 "Barlow Condensed", sans-serif; padding: 48px 0 28px }
+
+#games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 32px }
+#games button { background: var(--raised); border-radius: 6px; padding: 14px 18px; box-shadow: inset 0 0 0 1px transparent }
+#games button:hover { background: #293830 }
+#games [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--brass) }
+#games b { display: block; font-weight: 600; font-size: 19px }
+#games span { color: var(--muted) }
+
+.table { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 32px; align-items: start }
+.play { width: 100%; max-width: 680px; justify-self: center }
+.player { display: flex; align-items: center; gap: 10px; font-weight: 600; padding: 8px 0 }
+.player i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--muted); background: #0d1210 }
+.player.white i { background: #fbf6e8 }
+.player span { margin-left: auto; color: var(--brass) }
+#board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 4px; overflow: hidden }
+#board div { position: relative; background: var(--buff); min-width: 0; min-height: 0 }
+#board .dark { background: var(--green) }
+#board .last { background: var(--brass) }
+#board .dark.last { background: var(--brass-dark) }
+#board .check { box-shadow: inset 0 0 0 4px #d2553f }
+#board svg { position: absolute; inset: 4%; width: 92%; height: 92% }
+#board small { position: absolute; font: 600 12px/1 "Barlow Condensed", sans-serif; color: #18221d; opacity: .75 }
+#board .rank { top: 4px; left: 4px }
+#board .file { bottom: 4px; right: 4px }
+
+.controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 4px }
+.controls button { height: 44px; background: var(--raised); border-radius: 6px; display: grid; place-items: center }
+.controls button:hover { background: var(--rule) }
+.controls svg { width: 20px; height: 20px; fill: currentColor }
+#chart { display: block; width: 100%; height: 84px; margin-top: 12px; border-radius: 4px; background: #0d1210; cursor: pointer; touch-action: pan-y }
+.scale { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 15px; padding-top: 6px }
+
+#note { background: var(--raised); border-radius: 6px; padding: 18px 20px; height: 300px; overflow-y: auto }
+#note h2 { font-weight: 600; font-size: 21px; line-height: 1.3; color: var(--brass) }
+#note h2 small { color: var(--muted); font-size: 16px; font-weight: 400; margin-left: 8px }
+#note p { margin-top: 10px }
+#note .slip { color: var(--red) }
+#note ul { list-style: none; padding: 0; margin-top: 12px }
+#note li button { padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted) }
+#note li button:hover { text-decoration-color: var(--brass) }
+#moves { position: relative; height: 296px; overflow-y: auto; margin: 16px 0; display: grid; grid-template-columns: 48px 1fr 1fr; align-content: start; font-variant-numeric: tabular-nums }
+#moves > * { padding: 3px 8px; border-radius: 4px }
+#moves span { color: var(--muted); padding-left: 0 }
+#moves button:hover { background: var(--rule) }
+#moves em { font-style: normal; color: var(--red); margin-left: 1px }
+#moves [aria-current=true], #moves [aria-current=true] em { background: var(--brass); color: var(--baize) }
+.links a { display: block; border-radius: 6px; padding: 11px 18px; text-decoration: none; text-align: center; box-shadow: inset 0 0 0 1px var(--rule) }
+.links a:hover { background: var(--raised) }
+.links .main { background: var(--brass); color: var(--baize); font-weight: 600; box-shadow: none; margin-bottom: 8px }
+.links .main:hover { background: #f7d982 }
+#hint { color: var(--muted); font-size: 15px; margin: 8px 0 }
+footer { color: var(--muted); padding-top: 56px; padding-bottom: 40px; font-size: 15px }
+
+@media (max-width: 900px) {
+  main, footer { padding-left: 16px; padding-right: 16px }
+  h1 { padding: 32px 0 20px }
+  #games { grid-template-columns: 1fr; gap: 8px; margin-bottom: 20px }
+  #games button { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 10px 14px }
+  #games b { font-size: 17px }
+  .table { grid-template-columns: minmax(0, 1fr); gap: 20px }
+  #note { height: auto; min-height: 190px }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Claude plays chess</h1>
+  <div id="games" role="group" aria-label="Games"></div>
+  <div class="table">
+    <section class="play" aria-label="Board">
+      <div class="player" id="black"><i></i><b></b><span></span></div>
+      <div id="board" role="img"></div>
+      <div class="player white" id="white"><i></i><b></b><span></span></div>
+      <div class="controls">
+        <button id="first" aria-label="Start"><svg viewBox="0 0 20 20"><path d="M3 3h3v14H3zM17 3v14L7 10z"/></svg></button>
+        <button id="prev" aria-label="Previous move"><svg viewBox="0 0 20 20"><path d="M15 3v14L5 10z"/></svg></button>
+        <button id="run" aria-label="Play"><svg viewBox="0 0 20 20"><path d="M4 2l13 8-13 8z"/></svg></button>
+        <button id="next" aria-label="Next move"><svg viewBox="0 0 20 20"><path d="M5 3v14l10-7z"/></svg></button>
+        <button id="last" aria-label="End"><svg viewBox="0 0 20 20"><path d="M14 3h3v14h-3zM3 3v14l10-7z"/></svg></button>
+      </div>
+      <svg id="chart" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="scale"><span>Stockfish evaluation. More light means White is better.</span><b id="score"></b></div>
+    </section>
+    <section aria-label="Moves">
+      <div id="note" tabindex="0" aria-live="polite"></div>
+      <div id="moves"></div>
+      <div class="links">
+        <a class="main" id="review" target="_blank" rel="noopener">Review on chess.com</a>
+        <a id="pgn" download>Download PGN with notes</a>
+        <p id="hint" role="status">The review button also copies the PGN, in case chess.com asks for it.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>Played on a desktop board through its MCP server, 28 December 2026. Evaluations by Stockfish 19.</footer>
+<script src="games.js"></script>
+<script>
+const ABOUT = {
+  stockfish: {
+    name: "Stockfish 19", line: "Lost with White, 38 moves",
+    text: "Full strength, one second a move. Claude traded pieces and stayed level for about 25 moves, then went after a pawn and lost a knight.",
+    jump: [[43, "22. Qe6+, queens off, still level"], [61, "31. Nb3, the losing move"], [66, "33... Rxb3, the knight falls"]],
+  },
+  neon: {
+    name: "Gemini 4 Neon", line: "Won with Black, 102 moves",
+    text: "Claude blundered in the middlegame and Neon was close to winning, but missed it. A long knight endgame followed.",
+    jump: [[52, "26... Qd7, Claude slips"], [57, "29. Nc5, Neon misses Ba3"], [160, "80... a3, a knight left hanging"], [194, "97... Nh2, avoiding the draw"]],
+  },
+  astra: {
+    name: "GPT-6.3 Astra", line: "Won with Black, 30 moves",
+    text: "A Queen's Gambit that turned wild around move 15. Both sides missed chances before Astra's knight took a pawn and got stuck.",
+    jump: [[30, "15... e5, Claude's worst move"], [33, "17. Nge4, Astra misses Nxf7"], [43, "22. Rxb6, both queens hang"], [52, "26... Rfb8, the knight is trapped"]],
+  },
+};
+// The same drawings as the app: silhouette, then detail lines.
+const ART = {
+  p: ["M50 22A14 14 0 0 1 59 47H63V54H58C59 64 66 69 70 76H74V88H26V76H30C34 69 41 64 42 54H37V47H41A14 14 0 0 1 50 22Z", "M31 76H69"],
+  n: ["M46 10L52 19C70 22 80 38 79 60C78.6 67 77 71 76 76H79V88H27V76H31C31 64 45 60 49 48C42 52 37 51 33 54C30 58 27 62 22 60C16 57 15 51 18 46C23 39 27 33 29 26C31 21 35 19 39 18Z", "M58 28C67 34 71 46 69 62M32 76H75M37.5 31L39 31.5M21.5 53L23 52.5"],
+  b: ["M50 9A5.5 5.5 0 0 1 54 18.5C66 27 71 40 63 51H66V58H59C60 66 67 70 70 76H75V88H25V76H30C33 70 40 66 41 58H34V51H37C29 40 34 27 46 18.5A5.5 5.5 0 0 1 50 9Z", "M31 76H69M38 51H62M59 27L50 38"],
+  r: ["M25 17H36V24H44.5V17H55.5V24H64V17H75V35L67 42V66L74 76H78V88H22V76H26L33 66V42L25 35Z", "M34 42H66M34 66H66M27 76H73"],
+  q: ["M16 24A5 5 0 1 1 20 25L31 43L33 20A5 5 0 1 1 38 20L46 40L48 16A5 5 0 1 1 52 16L54 40L62 20A5 5 0 1 1 67 20L69 43L80 25A5 5 0 1 1 84 24L73 61C71 66 72 71 76 76H79V88H21V76H24C28 71 29 66 27 61Z", "M29 61C42 56.5 58 56.5 71 61M26 76H74"],
+  k: ["M46 7H54V14H61V21H54V30C62 23 84 24 84 43C84 54 74 58 72 67L75 76H79V88H21V76H25L28 67C26 58 16 54 16 43C16 24 38 23 46 30V21H39V14H46Z", "M29 67C42 62.5 58 62.5 71 67M27 76H73M50 33V54"],
+};
+const MARK = { inaccuracy: "?!", mistake: "?", blunder: "??" };
+const $ = id => document.getElementById(id);
+const el = (tag, text, name) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: name ?? "" });
+
+let game, at = 0, timer;
+
+const label = i => `${Math.ceil(i / 2)}${i % 2 ? "." : "..."} ${game.plies[i].san}`;
+const height = cp => 50 - 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
+function score(cp) {
+  if (Math.abs(cp) > 9000) return `${cp > 0 ? "White" : "Black"} mates in ${10000 - Math.abs(cp)}`;
+  return `${cp > 0 ? "+" : cp < 0 ? "−" : ""}${(Math.abs(cp) / 100).toFixed(1)}`;
+}
+
+function piece(char) {
+  const [shape, detail] = ART[char.toLowerCase()];
+  const white = char !== char.toLowerCase();
+  const [fill, line] = white ? ["#fbf6e8", "#18221d"] : ["#34413b", "#0d1210"];
+  return `<svg viewBox="0 0 100 100"><path d="${shape}" fill="${line}" stroke="${line}" stroke-width="6" stroke-linejoin="round"/>` +
+    `<path d="${shape}" fill="${fill}"/><path d="${detail}" fill="none" stroke="${line}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+}
+
+function drawBoard(ply) {
+  const cells = ply.fen.replace(/\d/g, n => " ".repeat(n)).replaceAll("/", "");
+  const king = ply.check ? (at % 2 ? "k" : "K") : null;
+  $("board").innerHTML = [...cells].map((char, i) => {
+    const file = i % 8, rank = 8 - (i >> 3), square = "abcdefgh"[file] + rank;
+    const names = [];
+    if ((file + (i >> 3)) % 2) names.push("dark");
+    if (ply.uci && (ply.uci.startsWith(square) || ply.uci.slice(2, 4) === square)) names.push("last");
+    if (char === king) names.push("check");
+    return `<div class="${names.join(" ")}">${file ? "" : `<small class="rank">${rank}</small>`}` +
+      `${rank > 1 ? "" : `<small class="file">${"abcdefgh"[file]}</small>`}${char === " " ? "" : piece(char)}</div>`;
+  }).join("");
+  $("board").setAttribute("aria-label", at ? `Position after ${label(at)}` : "Starting position");
+}
+
+function drawNote(ply) {
+  const note = $("note"), about = ABOUT[game.id];
+  note.replaceChildren();
+  note.scrollTop = 0;
+  if (!at) {
+    const list = el("ul");
+    for (const [index, text] of about.jump) {
+      const item = el("li"), button = el("button", text);
+      button.onclick = () => go(index);
+      item.append(button);
+      list.append(item);
+    }
+    note.append(el("h2", `Claude against ${about.name}`), el("p", about.text), list);
+    return;
+  }
+  const title = el("h2", label(at));
+  title.append(el("small", at % 2 ? game.white : game.black));
+  note.append(title);
+  if (ply.slip) note.append(el("p", `${ply.slip[0].toUpperCase()}${ply.slip.slice(1)}. Stockfish prefers ${ply.best}.`, "slip"));
+  if (ply.said) note.append(el("p", `“${ply.said}”`));
+  if (ply.why) note.append(el("p", ply.why));
+  if (!ply.said && !ply.why) note.append(el("p", "No note on this move."));
+}
+
+function go(index, keep) {
+  if (!keep) stop();
+  at = Math.max(0, Math.min(game.plies.length - 1, index));
+  const ply = game.plies[at];
+  drawBoard(ply);
+  drawNote(ply);
+  $("score").textContent = score(ply.cp);
+  $("cursor").setAttribute("x", at - 0.5);
+  const moves = $("moves");
+  moves.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  const current = moves.querySelector(`[data-ply="${at}"]`);
+  current?.setAttribute("aria-current", "true");
+  moves.scrollTop = current ? current.offsetTop - moves.clientHeight / 2 : 0;
+  history.replaceState(null, "", `#${game.id}${at ? `/${at}` : ""}`);
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  $("run").setAttribute("aria-label", "Play");
+  $("run").querySelector("path").setAttribute("d", "M4 2l13 8-13 8z");
+}
+
+function toggle() {
+  if (timer) return stop();
+  go(at === game.plies.length - 1 ? 0 : at + 1);
+  timer = setInterval(() => {
+    go(at + 1, true);
+    if (at === game.plies.length - 1) stop();
+  }, 1200);
+  $("run").setAttribute("aria-label", "Pause");
+  $("run").querySelector("path").setAttribute("d", "M4 2h4v16H4zM12 2h4v16h-4z");
+}
+
+function open(id, index) {
+  stop();
+  game = GAMES.find(game => game.id === id) ?? GAMES[0];
+  for (const button of $("games").children) button.setAttribute("aria-pressed", button.dataset.id === game.id);
+  const [white, black] = game.result.split("-");
+  for (const [side, name, points] of [["white", game.white, white], ["black", game.black, black]]) {
+    $(side).querySelector("b").textContent = name;
+    $(side).querySelector("span").textContent = points === "1" ? "Won" : "";
+  }
+  const total = game.plies.length;
+  $("moves").replaceChildren(...game.plies.slice(1).flatMap((ply, i) => {
+    const button = el("button", ply.san);
+    button.dataset.ply = i + 1;
+    button.onclick = () => go(i + 1);
+    if (ply.slip) button.append(el("em", MARK[ply.slip]));
+    return i % 2 ? [button] : [el("span", i / 2 + 1), button];
+  }));
+  const line = game.plies.map((ply, i) => `L${i} ${height(ply.cp).toFixed(1)}`).join("");
+  $("chart").setAttribute("viewBox", `0 0 ${total - 1} 100`);
+  $("chart").innerHTML = `<path d="M0 100${line}V100Z" fill="#cfd3c4"/><path d="M0 50H${total}" stroke="#5a8a69" vector-effect="non-scaling-stroke"/>` +
+    `<rect id="cursor" width="1" height="100" fill="#f0c95c" opacity=".85"/>`;
+  $("review").href = `https://www.chess.com/analysis?pgn=${encodeURIComponent(game.pgn)}`;
+  $("pgn").href = `pgn/${game.id}.pgn`;
+  go(index || 0);
+}
+
+for (const { id } of GAMES) {
+  const button = el("button");
+  button.dataset.id = id;
+  button.append(el("b", ABOUT[id].name), el("span", ABOUT[id].line));
+  button.onclick = () => open(id);
+  $("games").append(button);
+}
+$("first").onclick = () => go(0);
+$("prev").onclick = () => go(at - 1);
+$("run").onclick = toggle;
+$("next").onclick = () => go(at + 1);
+$("last").onclick = () => go(Infinity);
+$("chart").onclick = event => {
+  const box = $("chart").getBoundingClientRect();
+  go(Math.round((event.clientX - box.left) / box.width * (game.plies.length - 1)));
+};
+$("review").onclick = () => navigator.clipboard?.writeText(game.pgn).then(
+  () => { $("hint").textContent = "PGN copied. If the game isn't loaded on chess.com, paste it there."; },
+  () => { $("hint").textContent = "Couldn't copy the PGN. If the game isn't loaded on chess.com, download it here."; },
+);
+addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const step = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: Infinity }[event.key];
+  if (step === undefined) return;
+  event.preventDefault();
+  go(step);
+});
+const visit = () => {
+  const [id, index] = location.hash.slice(1).split("/");
+  open(id, Number(index));
+};
+addEventListener("hashchange", visit);
+visit();
+</script>
+</body>
+</html>

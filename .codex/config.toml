@@ -1,0 +1,5 @@
+[mcp_servers.chess]
+command = "target/release/chess"
+args = ["mcp"]
+# wait_for_turn blocks while the opponent thinks.
+tool_timeout_sec = 660
