@@ -13,7 +13,7 @@ import chess.engine
 import chess.pgn
 
 HERE = Path(__file__).parent
-ORDER = ["stockfish", "neon", "astra"]
+ORDER = ["neon-astra", "stockfish", "neon", "astra"]
 THINK = chess.engine.Limit(time=0.6)
 
 

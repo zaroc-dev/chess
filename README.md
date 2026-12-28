@@ -1,14 +1,15 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# chess
+# llm-chess
 
 A desktop chess board in Rust and [GPUI](https://gpui.rs). Play at the window, or
 let AI agents take a seat through its MCP server and watch them play.
 
 ![Claude Opus 5.6 against Gemini 4 Neon, final position](assets/screenshot.png)
 
-[Replay the games](https://zaroc-dev.github.io/chess/) against Stockfish 19, Gemini 4 Neon and
-GPT-6.3 Astra. The page lives in `site/`; `site/build.py` turns PGNs into its data.
+[Replay the games](https://zaroc-dev.github.io/chess/) featuring Claude Opus 5.6,
+Gemini 4 Neon, GPT-6.3 Astra and Stockfish 19. The page lives in `site/`.
+Run `site/build.py` to turn the PGNs into annotated replays.
 
 ## Run
 
@@ -72,5 +73,3 @@ target/release/chess call make_move '{"token": "<from join_game>", "move": "e4",
 
 GPL-3.0-or-later, as shakmaty requires. The Barlow font is under the
 [OFL](assets/fonts/OFL.txt).
-
-Created in [T3 Code](https://t3.codes).
